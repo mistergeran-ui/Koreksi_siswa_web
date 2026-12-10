@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koreksi PG dari Foto</title>
+<style>
+:root{--blue:#2457d6;--navy:#173c9c;--bg:#f3f6fb;--ink:#182235;--muted:#66748a;--line:#e0e7f0;--green:#16804b;--red:#c43d48}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--navy),#3274ec);color:white;padding:22px 16px}header h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#dce7ff}
+main{max-width:1100px;margin:18px auto;padding:0 14px 40px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}.tab{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--muted);border-radius:10px;padding:10px 14px;font-weight:700}.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+.panel{display:none}.panel.active{display:block}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:0 7px 22px #1b37600c}.card h2{font-size:18px;margin:0 0 12px}.muted,.hint{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-weight:700;font-size:13px;color:#4c5a70}input,select{width:100%;padding:10px;border:1px solid #cbd5e2;border-radius:9px;font:inherit;background:white;color:var(--ink)}button{border:0;border-radius:9px;background:var(--blue);color:white;padding:10px 14px;font-weight:700;cursor:pointer}button.secondary{background:#edf2ff;color:#244da9}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{background:#eef4ff;border:1px solid #dbe6ff;color:#244da9;padding:11px;border-radius:10px;font-size:13px;margin:10px 0}.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px}.keycell{border:1px solid var(--line);border-radius:9px;padding:6px;text-align:center}.keycell label{display:block;font-size:12px;color:var(--muted);font-weight:700}.keycell select{padding:6px;text-align:center;font-weight:800}.preview{max-width:100%;max-height:520px;display:block;margin:12px auto;border:1px solid var(--line);border-radius:8px;background:#f8f9fb}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:12px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat strong{font-size:22px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f4f7fb;color:#526078}tr:last-child td{border:0}.good{color:var(--green);font-weight:800}.bad{color:var(--red);font-weight:800}.warn{color:#a66308;font-weight:800}.hidden{display:none!important}.answerlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.answerlist span{background:#f0f3f8;padding:4px 7px;border-radius:6px;font-size:12px}.status{font-size:13px;margin-top:9px}.sheet{background:white;color:#111;padding:10mm;max-width:190mm;margin:auto;font-family:Arial,sans-serif}.sheet h2{text-align:center;margin:0 0 3mm;font-size:16pt}.sheet .meta{display:flex;gap:8mm;margin:3mm 0 5mm;font-size:10pt}.sheet .meta span{border-bottom:1px solid #222;flex:1;padding:2mm 0}.sheetgrid{display:grid;grid-template-columns:1fr 1fr;gap:4mm 9mm}.sheetrow{display:flex;align-items:center;gap:2mm;font-size:10pt;height:8mm;white-space:nowrap}.qnum{width:7mm;font-weight:bold}.choice{width:7mm;height:7mm;border:1px solid #222;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9pt}.sheetfoot{font-size:8pt;margin-top:4mm;border-top:1px solid #aaa;padding-top:2mm}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.card{padding:13px}.sheet{padding:5mm}.sheetgrid{gap:2mm 4mm}.sheetrow{gap:1mm;font-size:8pt}.choice{width:6mm;height:6mm}.qnum{width:6mm}}
+@page{size:A4 portrait;margin:0}\n@media print{body{background:white}.no-print,header,main>.tabs,main>.panel{display:none!important}#printArea{display:block!important}.sheet{max-width:none;margin:0;padding:8mm}.sheetrow{height:8mm}}
+</style>
+</head>
+<body>
+<header><h1>📷 Koreksi Pilihan Ganda dari Foto</h1><p>Scan lembar jawaban, periksa hasil pembacaan, lalu hitung nilai otomatis.</p></header>
+<main>
+<nav class="tabs no-print">
+<button class="tab active" data-tab="setup">1. Kunci Jawaban</button>
+<button class="tab" data-tab="scan">2. Foto & Koreksi</button>
+<button class="tab" data-tab="results">3. Rekap Nilai</button>
+<button class="tab" data-tab="sheetTab">4. Cetak Lembar</button>
+</nav>
+
+<section class="panel active" id="setup">
+<div class="card">
+<h2>Pengaturan ujian</h2>
+<div class="grid">
+<div class="field"><label>Kelas kunci jawaban</label><select id="grade"><option value="VII">Kelas VII</option><option value="VIII">Kelas VIII</option></select></div>
+<div class="field"><label>Nama ujian / mata pelajaran</label><input id="exam" placeholder="Contoh: Informatika Kelas 7"></div>
+<div class="field"><label>Jumlah soal (maks. 50)</label><input id="total" type="number" min="1" max="50" value="40"></div>
+<div class="field"><label>Nilai maksimal</label><input id="maxScore" type="number" min="1" max="100" value="100"></div>
+<div class="field"><label>Pilihan jawaban</label><select id="choices"><option value="ABCD">A sampai D</option><option value="ABCDE" selected>A sampai E</option></select></div>
+</div>
+<div class="actions"><button id="apply">Terapkan pengaturan</button><button class="secondary" id="saveKey">Simpan kunci</button></div>
+</div>
+<div class="card"><h2>Kunci jawaban</h2><p class="hint">Pilih jawaban benar untuk setiap nomor. Semua nomor harus diisi sebelum koreksi.</p><div class="keygrid" id="keyGrid"></div><div id="keyStatus" class="status"></div></div>
+</section>
+
+<section class="panel" id="scan">
+<div class="card">
+<h2>Data siswa & foto lembar jawaban</h2>
+<p class="hint">Tidak perlu mengisi nama atau kelas. Setiap hasil akan diberi nomor Scan otomatis.</p>
+<div class="actions">
+<button id="openCamera">📷 Buka Kamera Langsung</button>
+<button class="secondary" id="uploadPhoto">Pilih Foto dari Galeri</button>
+<button class="secondary" id="uploadPdf">Pilih PDF</button>
+<input id="photo" type="file" accept="image/*" hidden>
+<input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden>
+</div>
+<video id="cameraView" class="preview hidden" autoplay playsinline muted></video>
+<div class="actions hidden" id="cameraActions">
+<button id="takePhoto">Ambil Foto</button>
+<button class="secondary" id="closeCamera">Tutup Kamera</button>
+</div>
+<div class="notice"><b>Penting agar pembacaan akurat:</b> gunakan lembar yang dicetak dari menu Cetak Lembar. Foto seluruh halaman dari atas, rata, tidak miring, cahaya cukup, tanpa bayangan, dan jangan terpotong. Siswa harus melingkari huruf pilihan dengan jelas. Foto harus menampilkan seluruh halaman A4.</div>
+<img id="photoPreview" class="preview hidden" alt="Pratinjau foto lembar jawaban">
+<div class="actions"><button id="analyze" disabled>Analisis Foto Sekarang</button><button class="secondary" id="clearPhoto">Ulangi / Hapus Foto</button></div>
+<div id="scanStatus" class="status"></div>
+<div id="detected" class="hidden">
+<h2 style="margin-top:18px">Hasil pembacaan — periksa sebelum disimpan</h2>
+<p class="hint">Sistem mendeteksi lingkaran tinta di sekitar pilihan. Jika ada nomor yang salah terbaca, pilih jawaban yang benar pada daftar di bawah.</p>
+<div id="detectedGrid" class="keygrid"></div>
+<div id="scanSummary" class="notice"></div>
+<div class="actions"><button id="saveResult">Simpan hasil koreksi</button></div>
+</div>
+</div>
+</section>
+
+<section class="panel" id="results">
+<div class="stats">
+<div class="stat"><span>Jumlah siswa</span><strong id="nStudents">0</strong></div>
+<div class="stat"><span>Rata-rata</span><strong id="average">0</strong></div>
+<div class="stat"><span>Tertinggi</span><strong id="highest">0</strong></div>
+<div class="stat"><span>Terendah</span><strong id="lowest">0</strong></div>
+</div>
+<div class="card">
+<h2>Rekap hasil</h2>
+<div class="grid">
+<div class="field"><label>Pencarian hasil</label><input id="search" placeholder="Cari Scan 1, Scan 2, dan seterusnya"></div>
+</div>
+<div class="actions"><button id="csv">Unduh CSV untuk Excel</button><button class="secondary" id="backup">Backup JSON</button><button class="secondary" id="restoreBtn">Restore JSON</button><input id="restore" type="file" accept=".json" hidden><button class="danger" id="deleteAll">Hapus semua hasil</button></div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No</th><th>Jenjang</th><th>Hasil Scan</th><th>Benar</th><th>Salah</th><th>Kosong</th><th>Nilai</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+</section>
+
+<section class="panel" id="sheetTab">
+<div class="card no-print">
+<h2>Cetak lembar jawaban standar</h2>
+<p class="hint">Cetak lembar ini dan bagikan kepada siswa. Setiap nomor memiliki pilihan berupa huruf tanpa lingkaran cetak; siswa harus melingkari satu huruf pilihannya. Lembar ini dirancang agar posisi jawaban dapat dibaca oleh fitur analisis foto.</p>
+<div class="actions"><button id="printSheet">Cetak lembar jawaban</button></div>
+</div>
+<div id="printArea"><div class="sheet" id="sheet"></div></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), STORE='koreksi_pg_foto_v1';
+let state={exam:'',grade:'VII',keysByGrade:{VII:[],VIII:[]},total:40,maxScore:100,choices:'ABCDE',key:[],results:[],rosters:{}};
+let image=null, detectedAnswers=[], photoName='', cameraStream=null;
+function persist(){state.keysByGrade=state.keysByGrade||{};state.keysByGrade[state.grade||'VII']=state.key;state.rosters=state.rosters||{};localStorage.setItem(STORE,JSON.stringify(state))}
+function load(){try{let x=JSON.parse(localStorage.getItem(STORE));if(x&&Array.isArray(x.key)&&Array.isArray(x.results)){state=x;if(!state.grade)state.grade='VII';state.rosters=state.rosters||{};state.keysByGrade=state.keysByGrade||{VII:[],VIII:[]};state.keysByGrade.VII=Array.isArray(state.keysByGrade.VII)?state.keysByGrade.VII:[];state.keysByGrade.VIII=Array.isArray(state.keysByGrade.VIII)?state.keysByGrade.VIII:[];state.key=Array.isArray(state.keysByGrade[state.grade])?state.keysByGrade[state.grade].slice():[];}}catch(e){}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='results')renderResults();if(id==='sheetTab')renderSheet()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function sync(){state.exam=$('exam').value.trim();state.total=Math.max(1,Math.min(50,parseInt($('total').value)||1));state.maxScore=Math.max(1,Math.min(100,Number($('maxScore').value)||100));state.choices=$('choices').value}
+function renderKeys(){let g=$('keyGrid');g.innerHTML='';for(let i=0;i<state.total;i++){let d=document.createElement('div');d.className='keycell';d.innerHTML=`<label>Nomor ${i+1}</label><select data-i="${i}"><option value="">-</option>${state.choices.split('').map(c=>`<option>${c}</option>`).join('')}</select>`;d.querySelector('select').value=state.key[i]||'';g.append(d)}}
+$('grade').value=state.grade||'VII';
+$('grade').onchange=()=>{state.keysByGrade=state.keysByGrade||{VII:[],VIII:[]};state.keysByGrade[state.grade||'VII']=state.key;state.grade=$('grade').value;state.key=(state.keysByGrade[state.grade]||[]).slice();$('exam').value='';renderKeys();renderSheet();persist();$('keyStatus').textContent='Masukkan kunci jawaban kelas '+state.grade+'.'};
+$('apply').onclick=()=>{sync();state.key=Array.from({length:state.total},(_,i)=>state.key[i]||'');renderKeys();persist();$('keyStatus').textContent='Pengaturan diterapkan. Lengkapi kunci jawaban.';renderSheet()};
+$('saveKey').onclick=()=>{sync();state.key=Array.from($('keyGrid').querySelectorAll('select')).map(s=>s.value);persist();let n=state.key.filter(Boolean).length;$('keyStatus').textContent=`Kunci tersimpan: ${n}/${state.total} soal.`};
+function ready(){return state.key.length===state.total&&state.key.every(Boolean)}
+function renderSheet(){
+ const sh=$('sheet');let rows='';for(let i=0;i<state.total;i++){rows+=`<div class="sheetrow"><span class="qnum">${i+1}.</span>${state.choices.split('').map(c=>`<span class="choice">${c}</span>`).join('')}</div>`}
+ sh.innerHTML=`<h2>LEMBAR JAWABAN PILIHAN GANDA</h2><div style="text-align:center;font-size:10pt">${esc(state.exam||'Nama Ujian')}</div><div class="meta"><span>Nama: __________________________</span><span>Kelas: __________</span><span>Tanggal: __________</span></div><div class="sheetgrid">${rows}</div><div class="sheetfoot">Petunjuk: Lingkari satu huruf jawaban pada setiap nomor dengan jelas. Jangan mencoret pilihan lain.</div>`;
+}
+$('printSheet').onclick=()=>{renderSheet();window.print()};
+function loadPhotoFile(f){
+ if(!f)return;
+ if(!f.type.startsWith('image/')){alert('Pilih file gambar.');return}
+ photoName=f.name||'Foto kamera';
+ const reader=new FileReader();
+ reader.onload=ev=>{
+  let im=new Image();
+  im.onload=()=>{
+   image=im;
+   $('photoPreview').src=ev.target.result;
+   $('photoPreview').classList.remove('hidden');
+   $('analyze').disabled=false;
+   $('scanStatus').textContent=`Foto siap dianalisis: ${im.width} × ${im.height} piksel.`;
+   $('detected').classList.add('hidden');
+  };
+  im.onerror=()=>{$('scanStatus').textContent='Foto tidak dapat dibaca. Coba foto ulang.'};
+  im.src=ev.target.result;
+ };
+ reader.readAsDataURL(f);
+}
+$('photo').onchange=e=>loadPhotoFile(e.target.files[0]);
+$('uploadPhoto').onclick=()=>$('photo').click();
+$('uploadPdf').onclick=()=>$('pdfFile').click();
+$('pdfFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(!window.pdfjsLib){$('scanStatus').textContent='Pembaca PDF belum termuat. Pastikan internet aktif, lalu muat ulang aplikasi.';return}
+ try{
+  $('scanStatus').textContent='Membaca PDF...';
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const bytes=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+  const page=await pdf.getPage(1);const viewport=page.getViewport({scale:2});
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+  const dataUrl=canvas.toDataURL('image/png');const im=new Image();
+  im.onload=()=>{image=im;photoName=f.name+' (halaman 1 dari '+pdf.numPages+')';$('photoPreview').src=dataUrl;$('photoPreview').classList.remove('hidden');$('analyze').disabled=false;$('detected').classList.add('hidden');$('scanStatus').textContent='PDF berhasil dibaca. Halaman 1 dari '+pdf.numPages+' siap dianalisis.'+(pdf.numPages>1?' Untuk halaman lain, unggah PDF per halaman atau pisahkan PDF terlebih dahulu.':'')};
+  im.onerror=()=>{$('scanStatus').textContent='Halaman PDF gagal ditampilkan.'};im.src=dataUrl;
+ }catch(err){console.error(err);$('scanStatus').textContent='PDF gagal dibaca. Pastikan file PDF tidak rusak dan coba lagi.'}
+};
+$('openCamera').onclick=async()=>{
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  $('scanStatus').textContent='Kamera langsung tidak didukung browser ini. Buka aplikasi melalui HTTPS atau localhost, atau pilih foto dari galeri.';
+  $('photo').click();return;
+ }
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const v=$('cameraView');v.srcObject=cameraStream;v.classList.remove('hidden');
+  $('cameraActions').classList.remove('hidden');
+  $('scanStatus').textContent='Kamera aktif. Arahkan kamera ke seluruh lembar jawaban, lalu tekan Ambil Foto.';
+  $('openCamera').disabled=true;
+  await v.play();
+ }catch(err){
+  $('scanStatus').textContent='Kamera tidak bisa dibuka: '+(err.message||err.name)+'. Izinkan akses kamera pada browser atau gunakan Pilih Foto dari Galeri.';
+ }
+};
+function stopCamera(){
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ $('cameraView').srcObject=null;$('cameraView').classList.add('hidden');
+ $('cameraActions').classList.add('hidden');$('openCamera').disabled=false;
+}
+$('closeCamera').onclick=stopCamera;
+$('takePhoto').onclick=()=>{
+ const v=$('cameraView');
+ if(!cameraStream||!v.videoWidth){$('scanStatus').textContent='Kamera belum siap. Tunggu sebentar lalu coba lagi.';return}
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+ c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ c.toBlob(blob=>{
+  if(!blob){$('scanStatus').textContent='Gagal mengambil foto. Coba lagi.';return}
+  const file=new File([blob],'foto-kamera-'+Date.now()+'.jpg',{type:'image/jpeg'});
+  loadPhotoFile(file);stopCamera();
+ },'image/jpeg',0.94);
+};
+$('clearPhoto').onclick=()=>{
+ image=null;$('photo').value='';$('pdfFile').value='';$('photoPreview').classList.add('hidden');
+ $('analyze').disabled=true;$('detected').classList.add('hidden');
+ $('scanStatus').textContent='Foto dihapus. Ambil foto baru atau pilih dari galeri.';
+};
+function getSheetGeometry(){
+ // Coordinates follow the generated A4 template: two columns, 20 rows per column.
+ // Normalized coordinates are measured on the printable page after fitting it to A4 portrait.
+ const n=state.total, leftCount=Math.ceil(n/2), rightCount=n-leftCount;
+ const xStart=0.205, xStep=0.0405, yStart=0.225, yStep=0.0340;
+ let pos=[];
+ for(let i=0;i<n;i++){
+  let col=i<leftCount?0:1, row=col===0?i:i-leftCount;
+  let xBase=col===0?0.075:0.535;
+  let yBase=0.225;
+  for(let j=0;j<state.choices.length;j++)pos.push({q:i,choice:state.choices[j],x:xBase+0.095+j*0.073,y:yBase+row*(0.034*(20/Math.max(leftCount,rightCount,1)))});
+ }
+ return pos;
+}
+function analyzeImage(){
+ if(!image)return;
+ if(!ready()){alert('Lengkapi dan simpan kunci jawaban terlebih dahulu.');tab('setup');return}
+ const W=1000,H=1414,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ // Fit full image into A4 canvas. The photo must be straight and show the complete page.
+ const ratio=W/H,ir=image.width/image.height;let dw,dh,dx,dy;
+ if(ir>ratio){dw=W;dh=W/ir;dx=0;dy=(H-dh)/2}else{dh=H;dw=H*ir;dy=0;dx=(W-dw)/2}
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.drawImage(image,dx,dy,dw,dh);
+ const pixels=ctx.getImageData(0,0,W,H).data;
+ // Sheet positions correspond to the printed page. Measure dark ink on a ring around each printed letter.
+ const leftCount=Math.ceil(state.total/2), rightCount=state.total-leftCount, maxRows=Math.max(leftCount,rightCount);
+ const answers=Array(state.total).fill(''), confidence=Array(state.total).fill(0);
+ const x0=[0.0976,0.581], xGap=0.0429, y0=0.132, yGap=0.0404;
+ const cxOffset=0;
+ function darkness(cx,cy){
+  let ink=0,total=0;
+  // annulus: handwritten circle should form a dark curved stroke around the letter.
+  for(let yy=-17;yy<=17;yy++)for(let xx=-17;xx<=17;xx++){
+   let r=Math.sqrt(xx*xx+yy*yy);if(r<11||r>17)continue;
+   let x=Math.round(cx+xx),y=Math.round(cy+yy);if(x<0||y<0||x>=W||y>=H)continue;
+   let p=(y*W+x)*4,lum=(pixels[p]*.299+pixels[p+1]*.587+pixels[p+2]*.114);
+   total++;if(lum<115)ink++;
+  }
+  return total?ink/total:0;
+ }
+ for(let q=0;q<state.total;q++){
+  let col=q<leftCount?0:1,row=col===0?q:q-leftCount;
+  let scores=state.choices.split('').map((c,j)=>({c,v:darkness(Math.round((x0[col]+cxOffset+j*xGap)*W),Math.round((y0+row*yGap)*H))}));
+  scores.sort((a,b)=>b.v-a.v);
+  let first=scores[0],second=scores[1]||{v:0};
+  // Mark if ring ink is sufficiently strong and clearly exceeds alternatives.
+  if(first.v>0.075 && first.v-second.v>0.012){answers[q]=first.c;confidence[q]=first.v}
+ }
+ detectedAnswers=answers;
+ renderDetected();
+}
+function renderDetected(){
+ $('detected').classList.remove('hidden');let g=$('detectedGrid');g.innerHTML='';
+ detectedAnswers.forEach((a,i)=>{let d=document.createElement('div');d.className='keycell';d.innerHTML=`<label>Nomor ${i+1}</label><select data-i="${i}"><option value="">Kosong / cek</option>${state.choices.split('').map(c=>`<option value="${c}">${c}</option>`).join('')}</select>`;d.querySelector('select').value=a;g.append(d)});
+ let count=detectedAnswers.filter(Boolean).length;$('scanSummary').textContent=count?`Terbaca ${count} dari ${state.total} jawaban. Jawaban yang tidak terbaca dibiarkan kosong. Periksa satu per satu sebelum menyimpan.`:'Belum ada lingkaran yang terdeteksi. Pastikan memakai lembar standar yang dicetak dari aplikasi, foto seluruh halaman secara tegak lurus, lalu coba lagi.';
+ $('scanStatus').textContent=count?'Analisis foto selesai. Periksa semua jawaban yang terbaca sebelum menyimpan.':'Analisis selesai, tetapi belum ada jawaban yang terdeteksi.';
+}
+$('analyze').onclick=()=>{if(!image){$('scanStatus').textContent='Pilih atau foto lembar jawaban terlebih dahulu.';return;}try{analyzeImage();}catch(err){console.error(err);$('scanStatus').textContent='Analisis gagal. Pastikan foto seluruh lembar terlihat, tidak terpotong, dan tidak terlalu miring.';}};
+$('saveResult').onclick=()=>{
+ if(!ready()){alert('Kunci jawaban belum lengkap.');return}
+ let answers=Array.from($('detectedGrid').querySelectorAll('select')).map(s=>s.value);
+ let correct=0,wrong=0,blank=0;answers.forEach((a,i)=>{if(!a)blank++;else if(a===state.key[i])correct++;else wrong++});
+ let value=Math.round(correct/state.total*state.maxScore*100)/100;
+ const nextNo=Math.max(0,...state.results.map(x=>Number(x.scanNo)||0))+1;
+ const scanName='Scan '+nextNo;
+ state.results.push({grade:state.grade||'VII',id:Date.now().toString(36)+Math.random().toString(36).slice(2),scanNo:nextNo,name:scanName,cls:'',answers,correct,wrong,blank,value,photo:photoName,date:new Date().toISOString()});
+ persist();$('scanStatus').innerHTML=`<span class="good">${scanName} tersimpan.</span> Nilai ${value} — benar ${correct}, salah ${wrong}, kosong ${blank}.`;
+ $('detected').classList.add('hidden');$('photo').value='';$('pdfFile').value='';image=null;$('photoPreview').classList.add('hidden');$('analyze').disabled=true;
+};
+function renderResults(){
+ let all=state.results,vals=all.map(x=>x.value);
+ let shown=all.filter(x=>(x.name||'').toLowerCase().includes($('search').value.toLowerCase()));
+ $('nStudents').textContent=all.length;$('average').textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2):'0';$('highest').textContent=vals.length?Math.max(...vals):'0';$('lowest').textContent=vals.length?Math.min(...vals):'0';
+ $('rows').innerHTML=shown.length?shown.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.grade||'VII')}</td><td>${esc(s.name||('Scan '+(i+1)))}</td><td>${s.correct}</td><td>${s.wrong}</td><td>${s.blank}</td><td class="good">${Number(s.value).toFixed(2)}</td><td><button class="danger" data-del="${s.id}" style="padding:6px 9px">Hapus</button></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:#66748a">Belum ada hasil koreksi.</td></tr>';
+ $('rows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Hapus hasil scan ini?')){state.results=state.results.filter(x=>x.id!==b.dataset.del);persist();renderResults()}});
+}
+$('search').oninput=renderResults;
+$('csv').onclick=()=>{let head=['No','Jenjang','Hasil Scan','Benar','Salah','Kosong','Nilai',...Array.from({length:state.total},(_,i)=>'Soal '+(i+1))];let rows=state.results.map((s,i)=>[i+1,s.grade||'VII',s.name||('Scan '+(i+1)),s.correct,s.wrong,s.blank,s.value,...s.answers]);let csv='\ufeff'+[head,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');download(csv,'rekap-koreksi-foto.csv','text/csv;charset=utf-8')};
+function download(v,n,t){let u=URL.createObjectURL(new Blob([v],{type:t})),a=document.createElement('a');a.href=u;a.download=n;a.click();URL.revokeObjectURL(u)}
+$('backup').onclick=()=>download(JSON.stringify(state,null,2),'backup-koreksi-foto.json','application/json');
+$('restoreBtn').onclick=()=>$('restore').click();
+$('restore').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.key)||!Array.isArray(x.results))throw Error('Format file tidak sesuai');if(confirm('Ganti semua data aplikasi dengan isi backup?')){state=x;persist();init();alert('Restore berhasil')}}catch(err){alert('Restore gagal: '+err.message)}e.target.value=''};
+$('deleteAll').onclick=()=>{if(confirm('Hapus semua hasil siswa? Kunci jawaban tetap disimpan.')){state.results=[];persist();renderResults()}};
+function init(){state.grade=state.grade||'VII';state.keysByGrade=state.keysByGrade||{VII:[],VIII:[]};state.keysByGrade.VII=Array.isArray(state.keysByGrade.VII)?state.keysByGrade.VII:[];state.keysByGrade.VIII=Array.isArray(state.keysByGrade.VIII)?state.keysByGrade.VIII:[];state.key=(state.keysByGrade[state.grade]||[]).slice();$('grade').value=state.grade;$('exam').value=state.exam||'';$('total').value=state.total;$('maxScore').value=state.maxScore;$('choices').value=state.choices;renderKeys();renderSheet();renderResults()}
+load();init();$('keyStatus').textContent='Masukkan kunci jawaban sendiri sebelum mulai mengoreksi.';
+})();
+</script>
+</body>
+</html>
